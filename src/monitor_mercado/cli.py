@@ -639,6 +639,22 @@ def exportar() -> None:
 
 
 @app.command()
+def mcp() -> None:
+    """Servidor MCP por stdin/stdout para agentes externos (OpenJarvis). Lo lanza el agente, no vos."""
+    from monitor_mercado.mcp_servidor import main
+
+    main()
+
+
+@app.command("openjarvis-config")
+def openjarvis_config() -> None:
+    """Muestra el bloque para el config.toml de OpenJarvis, con la ruta de Python de esta PC."""
+    from monitor_mercado.mcp_servidor import bloque_openjarvis
+
+    typer.echo(bloque_openjarvis(sys.executable))
+
+
+@app.command()
 def panel(puerto: int = typer.Option(8501, "--puerto", help="Puerto local del panel.")) -> None:
     """Abre el panel web local (Streamlit) con cartera, evolución, alertas, diario, dividendos y estrés."""
     import importlib.util

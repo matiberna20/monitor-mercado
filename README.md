@@ -9,7 +9,7 @@ Sistema personal en Python para seguir activos financieros. Se construye por eta
 | 3 | Noticias con puntaje de sentimiento | ✅ Lista |
 | 4 | Análisis de resultados de empresas | ✅ Lista |
 | 5 | Backtesting | ✅ Lista para probar |
-| 6 | Operar y entender la cartera: stops, tamaño de posición, rebalanceo, diario, dividendos, estrés, preguntas en lenguaje natural, panel web y Excel (secciones 4g a 4o) | ✅ Lista para probar |
+| 6 | Operar y entender la cartera: stops, tamaño de posición, rebalanceo, diario, dividendos, estrés, preguntas en lenguaje natural, panel web, Excel y conexión con OpenJarvis (secciones 4g a 4p) | ✅ Lista para probar |
 
 > ⚠️ **No es asesoramiento financiero.** Todo lo que produce este sistema es un insumo
 > informativo y probabilístico, no una recomendación de inversión. Es un complemento de
@@ -697,6 +697,9 @@ lo que necesita y el sistema se lo da consultando los mismos servicios que usan 
 | `diario_operaciones` | `/diario` |
 | `alertas_y_stops` | `/alertas` y `/stops` |
 | `dividendos` | `/dividendos` |
+| `rebalanceo` | `/rebalanceo` |
+| `prueba_estres` | `/estres` |
+| `tamano_posicion` | `/tamano` |
 
 - **Solo te responde a vos** (el mismo chat ID que el resto del bot).
 - **Nunca recomienda comprar o vender:** responde con datos y contexto, y cada respuesta termina con el aviso
@@ -802,6 +805,44 @@ proyecto instalado, actualizá con `.\.venv\Scripts\python.exe -m pip install -e
 
 ---
 
+## 4p. Usarlo desde OpenJarvis (u otro agente con MCP)
+
+[OpenJarvis](https://github.com/open-jarvis/OpenJarvis) es un asistente de IA que corre en tu PC con modelos
+locales. El monitor se le conecta como **servidor MCP** (Model Context Protocol, el estándar para darle
+herramientas a un agente): Jarvis lanza `monitor mcp` por detrás y puede consultar tu cartera, precios, noticias,
+resultados, diario, alertas y stops, dividendos, rebalanceo, prueba de estrés y tamaño de posición.
+
+### Configurarlo (una vez)
+
+1. Instalá OpenJarvis siguiendo su README y verificá que `jarvis` arranque.
+2. En la carpeta del monitor, generá el bloque de configuración con las rutas de **tu** PC:
+   ```powershell
+   .\.venv\Scripts\monitor.exe openjarvis-config
+   ```
+3. Abrí el `config.toml` de OpenJarvis (`jarvis config path` te dice dónde está; suele ser
+   `~/.openjarvis/config.toml`) y pegá el bloque al final. Si ya tenía una sección `[tools.mcp]`, reemplazala.
+4. Si tu `[agent]` tiene una lista fija `tools = "..."`, sumale los nombres que muestra el bloque. Si no tiene
+   lista, no hace falta: Jarvis carga todas las herramientas del monitor.
+5. Probalo: `jarvis ask "¿Cómo viene mi cartera hoy?"`
+
+No hace falta dejar nada corriendo: Jarvis arranca y cierra el servidor del monitor cuando lo necesita.
+
+### Herramientas que ve Jarvis
+
+Son las mismas del asistente de Telegram (ver 4m) más `rebalanceo`, `prueba_estres` y `tamano_posicion`.
+Todas son **de solo lectura**: Jarvis no puede crear alertas, registrar operaciones ni operar nada.
+
+### Limitaciones con OpenJarvis
+
+- La calidad de las respuestas depende del modelo local que uses en Jarvis: un modelo chico puede elegir mal la
+  herramienta o leer mal los números. Ante una decisión, mirá el comando del monitor.
+- El servidor le pide a Jarvis que no recomiende operaciones, pero el que redacta la respuesta es el modelo de
+  Jarvis: tomalo como información, no como consejo.
+- La primera consulta de cada sesión tarda un poco más (arma los servicios y consulta Yahoo).
+- `prueba_estres` puede tardar minutos la primera vez (descarga el historial de cada acción).
+
+---
+
 ## 5. Limitaciones (importante)
 
 - **Demora en los precios.** Yahoo Finance (vía `yfinance`) es gratis, pero los precios suelen
@@ -861,6 +902,7 @@ creando software/
 │   ├── tablas.py            tablas para el panel y el Excel (sin cálculos propios)
 │   ├── panel.py             panel web local (Streamlit)
 │   ├── exportar.py          exportación a Excel
+│   ├── mcp_servidor.py      servidor MCP para agentes externos (OpenJarvis)
 │   ├── senal_final.py       combina técnico + noticias
 │   ├── explicacion.py       resumen "para aprender" y glosario
 │   ├── aplicacion.py        arma todas las piezas (lo usan la terminal y el bot)

@@ -52,6 +52,16 @@ HERRAMIENTAS = [
                  {"simbolo": {"type": "string", "description": "Símbolo, o cadena vacía para todas."}}),
     _herramienta("alertas_y_stops", "Alertas de precio activas y stops (stop-loss y trailing) del usuario."),
     _herramienta("dividendos", "Dividendos cobrados en el último año y próximos cobros de la cartera."),
+    _herramienta("rebalanceo", "Compara los pesos actuales de la cartera con los objetivos de config.yaml y dice "
+                 "cuánto se desvía cada posición o grupo (solo informa, no ejecuta nada)."),
+    _herramienta("prueba_estres", "Pérdida estimada de la cartera si el mercado cae 10/20/30% o el dólar sube 30%, "
+                 "con la beta y las correlaciones de cada posición. Tarda: usar solo si se pregunta por riesgo."),
+    _herramienta("tamano_posicion", "Cuántas acciones corresponden para arriesgar un monto o % del capital entre un "
+                 "precio de entrada y un stop (cálculo de riesgo, no una recomendación de compra).",
+                 {"simbolo": _SIMBOLO,
+                  "entrada": {"type": "number", "description": "Precio de entrada, en la moneda del activo."},
+                  "stop": {"type": "number", "description": "Precio del stop (menor que la entrada)."},
+                  "riesgo": {"type": "string", "description": "'1%' del capital o un monto en USD, ej. '500'."}}),
 ]
 
 
@@ -69,6 +79,9 @@ class EjecutorHerramientas:
             "diario_operaciones": self._diario,
             "alertas_y_stops": self._alertas,
             "dividendos": self._dividendos,
+            "rebalanceo": self._rebalanceo,
+            "prueba_estres": self._estres,
+            "tamano_posicion": self._tamano,
         }
 
     def ejecutar(self, nombre: str, entrada: dict) -> tuple[str, bool]:
@@ -144,3 +157,24 @@ class EjecutorHerramientas:
         from monitor_mercado.dividendos.reporte import texto_dividendos
 
         return texto_dividendos(self._ctx.dividendos.resumen())
+
+    def _rebalanceo(self, _: dict) -> str:
+        from monitor_mercado.cartera.reporte import texto_rebalanceo
+
+        return texto_rebalanceo(self._ctx.cartera.rebalanceo())
+
+    def _estres(self, _: dict) -> str:
+        from monitor_mercado.riesgo.reporte import texto_estres
+
+        return texto_estres(self._ctx.estres.correr())
+
+    def _tamano(self, entrada: dict) -> str:
+        from monitor_mercado.riesgo.reporte import texto_tamano
+        from monitor_mercado.riesgo.tamano import parsear_tamano
+
+        def numero(clave: str) -> str:  # con coma decimal: "820.125" se leería como miles
+            return f"{float(entrada[clave])}".replace(".", ",")
+
+        args = [self._simbolo(entrada), "entrada", numero("entrada"), "stop", numero("stop"),
+                "riesgo", str(entrada.get("riesgo", "")).strip()]
+        return texto_tamano(self._ctx.tamano.calcular(parsear_tamano(args)))

@@ -112,24 +112,27 @@ def servir(servidor: ServidorMCP, entrada: IO[bytes], salida: IO[bytes]) -> None
             salida.flush()
 
 
+def _seccion_mcp(python: str) -> str:
+    """La sección [tools.mcp] que le dice a OpenJarvis cómo lanzar `monitor mcp`."""
+    servidores = json.dumps([{"name": "monitor-mercado", "command": python,
+                              "args": ["-m", "monitor_mercado.cli", "mcp"]}])
+    # En TOML, '...' es literal (las barras de Windows quedan como están). Si la ruta tuviera una
+    # comilla simple, se usa un string común con el JSON escapado.
+    valor = f"'{servidores}'" if "'" not in servidores else json.dumps(servidores)
+    return f"[tools.mcp]\nenabled = true\nservers = {valor}\n"
+
+
 def bloque_openjarvis(python: str) -> str:
     """Configuración para pegar en el config.toml de OpenJarvis, con la ruta de Python de esta PC.
 
     Args:
         python: Ejecutable de Python del entorno donde está instalado el monitor (``sys.executable``).
     """
-    servidores = json.dumps([{"name": "monitor-mercado", "command": python,
-                              "args": ["-m", "monitor_mercado.cli", "mcp"]}])
-    # En TOML, '...' es literal (las barras de Windows quedan como están). Si la ruta tuviera una
-    # comilla simple, se usa un string común con el JSON escapado.
-    valor = f"'{servidores}'" if "'" not in servidores else json.dumps(servidores)
     nombres = ",".join(h["name"] for h in definiciones_mcp())
     return (
         "# --- Monitor de mercado: pegar en el config.toml de OpenJarvis (jarvis config path) ---\n"
-        "[tools.mcp]\n"
-        "enabled = true\n"
-        f"servers = {valor}\n"
-        "\n"
+        + _seccion_mcp(python)
+        + "\n"
         "# Si tu [agent] tiene una lista fija de herramientas (tools = \"...\"), sumale estas; si no tiene\n"
         "# lista, OpenJarvis carga todas las del monitor solo:\n"
         f"# tools = \"think,calculator,{nombres}\"\n"
@@ -139,6 +142,59 @@ def bloque_openjarvis(python: str) -> str:
         "# default_agent = \"orchestrator\"\n"
         "# objective = \"Responder en español sobre mi cartera usando las herramientas del monitor de mercado. "
         "Nunca recomendar comprar o vender.\"\n"
+    )
+
+
+TOKEN_PENDIENTE = "PEGA_ACA_EL_TOKEN_DEL_BOT_DE_JARVIS"
+
+
+def config_openjarvis_celular(python: str, chat_id: int | None, token: str | None,
+                              modelo: str = "qwen3.5:2b") -> str:
+    """config.toml completo de OpenJarvis para usarlo desde el celular por Telegram, con un modelo local.
+
+    - Responde con Ollama en tu PC: no usa la API de Claude.
+    - Bot de Telegram propio de Jarvis (tiene que ser OTRO bot que el del monitor: Telegram no deja que dos
+      programas lean el mismo bot), que solo atiende a tu chat.
+    - Las herramientas del monitor llegan por MCP, igual que en `bloque_openjarvis`.
+    """
+    chat = str(chat_id) if chat_id is not None else ""
+    return (
+        "# OpenJarvis + Monitor de mercado, para usarlo desde el celular por Telegram.\n"
+        "# Generado con `monitor openjarvis-config --celular`. Responde con un modelo local (Ollama):\n"
+        "# no usa la API de Claude. Arrancalo con iniciar_jarvis.bat (o `jarvis serve`).\n"
+        "# Este archivo tiene el token del bot: no lo compartas ni lo subas a internet.\n"
+        "\n"
+        "[engine]\n"
+        "default = \"ollama\"\n"
+        "\n"
+        "[engine.ollama]\n"
+        "host = \"http://localhost:11434\"\n"
+        "\n"
+        "[intelligence]\n"
+        f"default_model = {json.dumps(modelo)}\n"
+        "temperature = 0.2\n"
+        "\n"
+        "[agent]\n"
+        "default_agent = \"orchestrator\"\n"
+        "max_turns = 6\n"
+        "objective = \"Responder en español sobre la cartera del usuario usando las herramientas del monitor de "
+        "mercado. Nunca recomendar comprar o vender.\"\n"
+        "\n"
+        "[server]\n"
+        "host = \"127.0.0.1\"   # solo tu PC: el celular entra por Telegram, no por acá\n"
+        "port = 8000\n"
+        "agent = \"orchestrator\"\n"
+        "\n"
+        "[channel]\n"
+        "enabled = true\n"
+        "default_channel = \"telegram\"\n"
+        "default_agent = \"orchestrator\"\n"
+        "\n"
+        "[channel.telegram]\n"
+        f"bot_token = {json.dumps(token or TOKEN_PENDIENTE)}\n"
+        f"allowed_chat_ids = {json.dumps(chat)}   # solo te responde a vos (tu chat ID del monitor)\n"
+        "\n"
+        + _seccion_mcp(python)
     )
 
 

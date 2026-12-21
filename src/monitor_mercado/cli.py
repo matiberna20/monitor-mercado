@@ -647,11 +647,48 @@ def mcp() -> None:
 
 
 @app.command("openjarvis-config")
-def openjarvis_config() -> None:
-    """Muestra el bloque para el config.toml de OpenJarvis, con la ruta de Python de esta PC."""
-    from monitor_mercado.mcp_servidor import bloque_openjarvis
+def openjarvis_config(
+    celular: bool = typer.Option(False, "--celular", help="Config completa para usar Jarvis por Telegram, con modelo local."),
+    guardar: bool = typer.Option(False, "--guardar", help="Escribirla en el config.toml de OpenJarvis (con copia de respaldo)."),
+    modelo: str = typer.Option("qwen3.5:2b", "--modelo", help="Modelo de Ollama (con --celular)."),
+) -> None:
+    """Configuración de OpenJarvis para usar el monitor (con --celular: completa, con bot de Telegram)."""
+    from datetime import datetime
+    from pathlib import Path
 
-    typer.echo(bloque_openjarvis(sys.executable))
+    from monitor_mercado.configuracion import cargar_secretos
+    from monitor_mercado.mcp_servidor import bloque_openjarvis, config_openjarvis_celular
+
+    if not celular:
+        if guardar:
+            _salir_con_error("--guardar va con --celular (sin --celular el bloque es para pegar a mano).")
+        typer.echo(bloque_openjarvis(sys.executable))
+        return
+
+    secretos = cargar_secretos()
+    if secretos.telegram_chat_id is None:
+        typer.echo("⚠️ No encontré TELEGRAM_CHAT_ID en el .env: el bot de Jarvis le respondería a cualquiera. "
+                   "Configuralo primero (README, sección 2.3).", err=True)
+    if not guardar:  # solo mostrar: nunca se imprime un token
+        typer.echo(config_openjarvis_celular(sys.executable, secretos.telegram_chat_id, None, modelo))
+        return
+
+    token = typer.prompt("Token del bot de Jarvis (el que te dio BotFather; no se muestra)", hide_input=True).strip()
+    if secretos.telegram_bot_token and token == secretos.telegram_bot_token.get_secret_value():
+        _salir_con_error("Ese es el token del bot del MONITOR. Jarvis necesita un bot propio: creá otro con "
+                         "BotFather (/newbot). Telegram no deja que dos programas lean el mismo bot.")
+    if ":" not in token:
+        _salir_con_error("Eso no parece un token de Telegram (tiene la forma 123456789:AAH...).")
+    ruta = Path.home() / ".openjarvis" / "config.toml"
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    if ruta.exists():
+        respaldo = ruta.with_name(f"config.toml.respaldo-{datetime.now():%Y%m%d-%H%M%S}")
+        respaldo.write_bytes(ruta.read_bytes())
+        typer.echo(f"Copia de la configuración anterior: {respaldo}")
+    ruta.write_text(config_openjarvis_celular(sys.executable, secretos.telegram_chat_id, token, modelo),
+                    encoding="utf-8")
+    typer.echo(f"✅ Configuración guardada en {ruta}\nAhora arrancá Jarvis con iniciar_jarvis.bat (o `jarvis serve`) "
+               "y escribile a tu bot nuevo desde el celular.")
 
 
 @app.command()

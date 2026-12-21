@@ -56,6 +56,11 @@ HERRAMIENTAS = [
                  "cuánto se desvía cada posición o grupo (solo informa, no ejecuta nada)."),
     _herramienta("prueba_estres", "Pérdida estimada de la cartera si el mercado cae 10/20/30% o el dólar sube 30%, "
                  "con la beta y las correlaciones de cada posición. Tarda: usar solo si se pregunta por riesgo."),
+    _herramienta("perdida_por_caida", "Cuántos dólares perdés si una posición (o, con símbolo vacío, toda la "
+                 "cartera) cae un porcentaje, con la cuenta ya hecha y el efecto sobre la cartera. Usala siempre "
+                 "que pregunten cuánto perderían: no hagas la cuenta vos.",
+                 {"simbolo": {"type": "string", "description": "Símbolo de la posición, o cadena vacía para todas."},
+                  "caida_pct": {"type": "number", "description": "Caída en %, ej. 10 para 10%."}}),
     _herramienta("tamano_posicion", "Cuántas acciones corresponden para arriesgar un monto o % del capital entre un "
                  "precio de entrada y un stop (cálculo de riesgo, no una recomendación de compra).",
                  {"simbolo": _SIMBOLO,
@@ -82,6 +87,7 @@ class EjecutorHerramientas:
             "rebalanceo": self._rebalanceo,
             "prueba_estres": self._estres,
             "tamano_posicion": self._tamano,
+            "perdida_por_caida": self._caida,
         }
 
     def ejecutar(self, nombre: str, entrada: dict) -> tuple[str, bool]:
@@ -167,6 +173,13 @@ class EjecutorHerramientas:
         from monitor_mercado.riesgo.reporte import texto_estres
 
         return texto_estres(self._ctx.estres.correr())
+
+    def _caida(self, entrada: dict) -> str:
+        from monitor_mercado.riesgo.caida import calcular_caida, texto_caida
+
+        texto = str(entrada.get("simbolo", "")).strip()
+        simbolo = self._ctx.buscador().resolver(texto).upper() if texto else None
+        return texto_caida(calcular_caida(self._ctx.cartera.estado(), float(entrada.get("caida_pct") or 0), simbolo))
 
     def _tamano(self, entrada: dict) -> str:
         from monitor_mercado.riesgo.reporte import texto_tamano

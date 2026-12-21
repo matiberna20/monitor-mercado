@@ -700,6 +700,7 @@ lo que necesita y el sistema se lo da consultando los mismos servicios que usan 
 | `rebalanceo` | `/rebalanceo` |
 | `prueba_estres` | `/estres` |
 | `tamano_posicion` | `/tamano` |
+| `perdida_por_caida` | Cuántos dólares perdés si una posición (o toda la cartera) cae X%, con la cuenta ya hecha |
 
 - **Solo te responde a vos** (el mismo chat ID que el resto del bot).
 - **Nunca recomienda comprar o vender:** responde con datos y contexto, y cada respuesta termina con el aviso
@@ -829,7 +830,14 @@ No hace falta dejar nada corriendo: Jarvis arranca y cierra el servidor del moni
 
 ### Herramientas que ve Jarvis
 
-Son las mismas del asistente de Telegram (ver 4m) más `rebalanceo`, `prueba_estres` y `tamano_posicion`.
+Son las mismas del asistente de Telegram (ver 4m), que incluyen `rebalanceo`, `prueba_estres`, `tamano_posicion` y
+`perdida_por_caida`. Esta última existe porque los modelos locales chicos se equivocan con la aritmética: el
+monitor hace la cuenta y el modelo solo la repite.
+
+**Modelo recomendado (probado el 21/12/2026 en una máquina de 4 CPUs, sin GPU):** `qwen3.5:2b` respondió bien y
+rápido (20-30 s) cuando la pregunta tenía una herramienta que hacía la cuenta. `qwen3.5:4b` resume mejor la
+cartera, pero a veces hace las cuentas por su lado y se equivoca. Con cualquiera de los dos, para una decisión
+mirá el comando del monitor.
 Todas son **de solo lectura**: Jarvis no puede crear alertas, registrar operaciones ni operar nada.
 
 ### Limitaciones con OpenJarvis

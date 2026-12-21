@@ -193,6 +193,13 @@ def config_openjarvis_celular(python: str, chat_id: int | None, token: str | Non
         "[channel.telegram]\n"
         f"bot_token = {json.dumps(token or TOKEN_PENDIENTE)}\n"
         f"allowed_chat_ids = {json.dumps(chat)}   # solo te responde a vos (tu chat ID del monitor)\n"
+        "# Notas de voz (requiere la rama claude/voz-telegram de tu OpenJarvis, ver README 4q):\n"
+        "# le hablás con un audio y te contesta con texto y con otro audio, todo en tu PC.\n"
+        "voice_enabled = true\n"
+        "voice_replies = true\n"
+        "voice_language = \"es\"\n"
+        "whisper_model = \"base\"   # \"small\" entiende mejor, pero es más lento\n"
+        "tts_voice = \"ef_dora\"    # voz femenina en español; \"em_alex\" es masculina\n"
         "\n"
         + _seccion_mcp(python)
     )

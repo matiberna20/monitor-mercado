@@ -885,6 +885,42 @@ Celular (Telegram) ──► bot de Jarvis ──► jarvis serve en tu PC ─�
 4. **Arrancalo:** doble clic en `iniciar_jarvis.bat` (o `jarvis serve`). Escribile al bot nuevo desde el celular,
    por ejemplo: *"¿Cómo viene mi cartera hoy?"*.
 
+### Hablarle por voz
+
+Mandale una **nota de voz** al bot de Jarvis (manteniendo apretado el micrófono de Telegram) y te contesta con texto
+y con otra nota de voz. Es una charla: recuerda lo anterior, así que podés decir *"buen día"* y después *"¿y cuánto
+perdería si AAPL cae 10%?"*. Todo pasa en tu PC, sin tokens:
+
+| Paso | Con qué |
+|---|---|
+| Entender tu audio | Faster-Whisper (te muestra lo que entendió: 🎤 «...») |
+| Pensar la respuesta | Ollama + herramientas del monitor |
+| Contestarte en voz | Kokoro, voz en español `ef_dora` (lee los montos como "4178 dólares", "más 2 coma 7 por ciento") |
+
+La voz está en la rama **`claude/voz-telegram`** de tu copia de OpenJarvis (`matiberna20/OpenJarvis`), no en el
+OpenJarvis oficial. Para instalarla, una vez:
+
+1. Instalá **espeak-ng** (lo usa Kokoro para pronunciar español): bajá el instalador `.msi` de
+   https://github.com/espeak-ng/espeak-ng/releases e instalalo.
+2. Bajá tu copia de OpenJarvis en esa rama e instalala sobre el entorno de Jarvis (el instalador oficial lo crea
+   con Python 3.11 en `%USERPROFILE%\.openjarvis\.venv`; Kokoro todavía no funciona con Python 3.13):
+   ```powershell
+   git clone -b claude/voz-telegram https://github.com/matiberna20/OpenJarvis.git
+   ```
+   ```powershell
+   cd OpenJarvis
+   ```
+   ```powershell
+   uv pip install --python "$env:USERPROFILE\.openjarvis\.venv\Scripts\python.exe" -e ".[server,channel-telegram,speech,voice]"
+   ```
+3. Volvé a generar la configuración (ya trae la voz activada) y reiniciá `iniciar_jarvis.bat`:
+   ```powershell
+   .\.venv\Scripts\monitor.exe openjarvis-config --celular --guardar
+   ```
+
+La primera nota de voz tarda más: baja los modelos de voz (unos 500 MB entre los dos). En una PC sin placa de
+video, cada respuesta por voz tarda entre 30 segundos y un minuto.
+
 ### Dejarlo siempre prendido
 
 Igual que el monitor (sección 4.4): Programador de tareas de Windows → *Crear tarea básica* → "Al iniciar sesión"
@@ -896,6 +932,10 @@ Igual que el monitor (sección 4.4): Programador de tareas de Windows → *Crear
 - Responde en 20-60 segundos según la PC (sin placa de video, más lento).
 - El modelo local es chico: para decisiones, mirá los comandos del monitor (`/cartera`, `/estres`...).
 - El token del bot de Jarvis queda en el `config.toml` de OpenJarvis, en tu PC: no compartas ese archivo.
+- No es una llamada: hablás con notas de voz (apretás, hablás, soltás). Los bots de Telegram no pueden atender
+  llamadas.
+- Whisper `base` a veces entiende mal un número o un ticker (por eso te muestra lo que entendió). Con
+  `whisper_model = "small"` entiende mejor, pero tarda más.
 - El bot del monitor sigue funcionando aparte, con sus comandos y alertas. Si le escribís texto libre al bot del
   monitor, ese sí usa Claude (sección 4m); para no gastar tokens, las preguntas hacéselas al bot de Jarvis.
 

@@ -91,6 +91,10 @@ def test_bloque_de_configuracion_para_openjarvis(python):
     assert "tamano_posicion" in bloque and "orchestrator" in bloque
 
 
+VOZ = {"voice_enabled": True, "voice_replies": True, "voice_language": "es",
+       "whisper_model": "base", "tts_voice": "ef_dora"}
+
+
 def test_config_completa_para_el_celular():
     from monitor_mercado.mcp_servidor import TOKEN_PENDIENTE, config_openjarvis_celular
 
@@ -98,12 +102,12 @@ def test_config_completa_para_el_celular():
     assert c["engine"]["default"] == "ollama" and c["intelligence"]["default_model"] == "qwen3.5:2b"
     assert c["channel"]["enabled"] and c["channel"]["default_channel"] == "telegram"
     assert c["channel"]["default_agent"] == c["agent"]["default_agent"] == "orchestrator"
-    assert c["channel"]["telegram"] == {"bot_token": TOKEN_PENDIENTE, "allowed_chat_ids": "6910675574"}
+    assert c["channel"]["telegram"] == {"bot_token": TOKEN_PENDIENTE, "allowed_chat_ids": "6910675574", **VOZ}
     assert c["server"]["host"] == "127.0.0.1"  # no se expone a la red: el celular entra por Telegram
     [servidor] = json.loads(c["tools"]["mcp"]["servers"])
     assert servidor["command"] == r"C:\x\python.exe"
     assert tomllib.loads(config_openjarvis_celular("/p", None, "1:abc", "qwen3.5:4b"))["channel"]["telegram"] == \
-        {"bot_token": "1:abc", "allowed_chat_ids": ""}
+        {"bot_token": "1:abc", "allowed_chat_ids": "", **VOZ}
 
 
 def test_comando_guardar_config_del_celular(tmp_path, monkeypatch):
@@ -127,7 +131,7 @@ def test_comando_guardar_config_del_celular(tmp_path, monkeypatch):
     r = corredor.invoke(app, ["openjarvis-config", "--celular", "--guardar"], input="222:jarvis\n")
     assert r.exit_code == 0 and "222:jarvis" not in r.output  # el token nunca se muestra
     telegram = tomllib.loads(ruta.read_text(encoding="utf-8"))["channel"]["telegram"]
-    assert telegram == {"bot_token": "222:jarvis", "allowed_chat_ids": "42"}
+    assert telegram == {"bot_token": "222:jarvis", "allowed_chat_ids": "42", **VOZ}
     [respaldo] = list(ruta.parent.glob("config.toml.respaldo-*"))
     assert respaldo.read_text(encoding="utf-8") == "config vieja"
 

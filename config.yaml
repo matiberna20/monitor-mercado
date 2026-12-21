@@ -306,6 +306,21 @@ asistente:
   # Tope de preguntas por día (se cuenta en la base de datos).
   consultas_por_dia: 30
 
+vigia:
+  # Te avisa por Telegram, durante la rueda, cuando algo de tu cartera merece tu atención.
+  habilitado: true
+  # Cada cuántos minutos revisa (solo con el mercado abierto).
+  intervalo_minutos: 15
+  # Avisa si una posición sube o cae más que esto en el día (0.04 = 4%); al doble, vuelve a avisar.
+  umbral_movimiento: 0.04
+  # Avisar también noticias importantes de tus empresas (resultados, guidance, adquisiciones...).
+  noticias: true
+  # Qué tan importante tiene que ser la noticia (más alto = menos avisos) y de hace cuántas horas como máximo.
+  puntaje_minimo_noticia: 5
+  horas_noticia: 6
+  # Tope de avisos por día, para que no te llene de mensajes.
+  max_avisos_dia: 12
+
 avisos:
   # Canal por donde salen los avisos (por ahora solo Telegram).
   canal: telegram

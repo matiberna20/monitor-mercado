@@ -11,6 +11,7 @@ from monitor_mercado.asistente.herramientas import EjecutorHerramientas
 from monitor_mercado.asistente.servicio import ServicioAsistente
 from monitor_mercado.backtest.servicio import ServicioBacktest
 from monitor_mercado.cartera.servicio import ServicioCartera
+from monitor_mercado.cartera.vigia import ServicioVigia
 from monitor_mercado.configuracion import Configuracion, Secretos, cargar_configuracion, cargar_secretos
 from monitor_mercado.datos.yahoo import ProveedorYahoo
 from monitor_mercado.db import crear_motor
@@ -72,6 +73,7 @@ class Contexto:
     dividendos: ServicioDividendos | None = None
     estres: ServicioEstres | None = None
     asistente: ServicioAsistente | None = None
+    vigia: ServicioVigia | None = None
 
     def buscador(self) -> BuscadorSimbolos:
         """Buscador con tu watchlist, tu cartera y las empresas que seguís (se arma al momento)."""
@@ -201,6 +203,7 @@ def armar_contexto() -> Contexto:
         diario=diario,
         dividendos=ServicioDividendos(FuenteDividendosYahoo(), proveedor, cfg, cartera, diario),
         estres=ServicioEstres(almacen, cartera, proveedor, cfg),
+        vigia=ServicioVigia(cartera, cfg, motor, armar_fuentes(cfg, secretos), nombres),
     )
     # Las herramientas del asistente consultan los mismos servicios del contexto.
     ctx.asistente = ServicioAsistente(cliente_asistente, EjecutorHerramientas(ctx), cfg.asistente, motor)

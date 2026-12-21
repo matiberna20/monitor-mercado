@@ -9,7 +9,7 @@ Sistema personal en Python para seguir activos financieros. Se construye por eta
 | 3 | Noticias con puntaje de sentimiento | ✅ Lista |
 | 4 | Análisis de resultados de empresas | ✅ Lista |
 | 5 | Backtesting | ✅ Lista para probar |
-| 6 | Operar y entender la cartera: stops, tamaño de posición, rebalanceo, diario, dividendos, estrés, preguntas en lenguaje natural, panel web, Excel, conexión con OpenJarvis y Jarvis en el celular (secciones 4g a 4q) | ✅ Lista para probar |
+| 6 | Operar y entender la cartera: stops, tamaño de posición, rebalanceo, diario, dividendos, estrés, preguntas en lenguaje natural, panel web, Excel, conexión con OpenJarvis, Jarvis en el celular y vigía de la cartera (secciones 4g a 4r) | ✅ Lista para probar |
 
 > ⚠️ **No es asesoramiento financiero.** Todo lo que produce este sistema es un insumo
 > informativo y probabilístico, no una recomendación de inversión. Es un complemento de
@@ -898,6 +898,38 @@ Igual que el monitor (sección 4.4): Programador de tareas de Windows → *Crear
 - El token del bot de Jarvis queda en el `config.toml` de OpenJarvis, en tu PC: no compartas ese archivo.
 - El bot del monitor sigue funcionando aparte, con sus comandos y alertas. Si le escribís texto libre al bot del
   monitor, ese sí usa Claude (sección 4m); para no gastar tokens, las preguntas hacéselas al bot de Jarvis.
+
+---
+
+## 4r. Vigía: avisos cuando algo merece tu atención
+
+Con el bot del monitor abierto, durante la rueda el vigía revisa tu cartera cada 15 minutos y te manda un Telegram
+cuando pasa algo importante:
+
+| Qué | Cuándo avisa |
+|---|---|
+| 🚀/🔻 **Movimiento fuerte** | Una posición sube o cae más de 4% en el día. Si llega al doble (8%), avisa de nuevo |
+| 📰 **Noticia importante** | Un titular reciente (últimas 6 horas) que nombra a la empresa y habla de resultados, guidance, adquisiciones, cambios de recomendación, etc. |
+
+Cada aviso dice **qué pasó, cuánto pesa esa acción en tu cartera y cuánto ganás o perdés en el día**, con la
+noticia que puede explicar el movimiento y los comandos para mirarlo (`/analisis`, `/noticias`, `/grafico`).
+
+| Telegram | Terminal | Qué hace |
+|---|---|---|
+| (automático) | – | Revisa cada `vigia.intervalo_minutos`, solo con el mercado abierto |
+| `/vigia` | `monitor vigia [--enviar]` | Revisa ahora, aunque el mercado esté cerrado |
+
+- **No te dice qué hacer:** te avisa para que lo mires vos; la decisión de comprar, vender o esperar es tuya.
+- **No repite:** cada aviso se manda una sola vez (queda guardado en la base) y hay un tope de 12 por día.
+- **Configurable** en `config.yaml → vigia`: umbral de movimiento, intervalo, noticias sí o no, tope diario.
+- Si después querés charlar sobre el aviso, preguntale a Jarvis (sección 4q): *"¿por qué cayó NVDA?"*.
+
+### Limitaciones del vigía
+
+- Los precios tienen 15-20 minutos de demora: en un movimiento brusco, el aviso llega tarde.
+- Las noticias se eligen con reglas simples (palabras clave): puede dejar afuera algo importante o avisar algo menor.
+- Solo mira tu cartera, no la watchlist completa.
+- Funciona con el bot del monitor corriendo (`iniciar_monitor.bat`); con la PC apagada no hay avisos.
 
 ---
 

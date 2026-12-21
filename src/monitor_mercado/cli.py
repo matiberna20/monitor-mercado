@@ -639,6 +639,24 @@ def exportar() -> None:
 
 
 @app.command()
+def vigia(
+    enviar: bool = typer.Option(False, "--enviar", help="Mandar los avisos por Telegram (y marcarlos como enviados)."),
+) -> None:
+    """¿Algo de tu cartera merece tu atención? Movimientos fuertes y noticias importantes, ahora."""
+    ctx = _contexto()
+    avisos = ctx.vigia.revisar(forzar=True)
+    if not avisos:
+        typer.echo("Nada nuevo que merezca tu atención por ahora (o ya te lo avisé antes).")
+        return
+    for a in avisos:
+        typer.echo(a.texto + "\n")
+        if enviar:
+            _enviar_telegram(ctx, a.texto)
+    if enviar:
+        ctx.vigia.marcar(avisos)
+
+
+@app.command()
 def mcp() -> None:
     """Servidor MCP por stdin/stdout para agentes externos (OpenJarvis). Lo lanza el agente, no vos."""
     from monitor_mercado.mcp_servidor import main

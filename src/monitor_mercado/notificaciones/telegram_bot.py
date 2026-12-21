@@ -81,6 +81,7 @@ AYUDA = (
     "/dividendos - próximos cobros, cobrados en el último año y rendimiento total\n"
     "/estres - cuánto perdería tu cartera si el mercado cae 10/20/30% o el dólar sube 30%\n"
     "/exportar - te mando un Excel con tu cartera, operaciones, dividendos y resultados\n"
+    "/vigia - ¿algo de tu cartera merece tu atención? (también te aviso solo durante la rueda)\n"
     "/chatid - muestra el ID de este chat\n\n"
     "También podés escribir una pregunta sin comando (ej. \"¿cómo me fue esta semana?\" o \"¿qué pasó con NVDA "
     "hoy?\") y te respondo con los datos del sistema (requiere ANTHROPIC_API_KEY).\n\n" + AYUDA_FORMATO
@@ -694,6 +695,38 @@ async def tarea_resumen_dia(context: ContextTypes.DEFAULT_TYPE) -> None:
         await _enviar(context, context.application.bot_data["chat_id"], parte)
 
 
+async def _vigilar(context: ContextTypes.DEFAULT_TYPE, forzar: bool = False) -> int:
+    """Revisa la cartera y manda los avisos nuevos del vigía. Devuelve cuántos mandó."""
+    ctx = _ctx(context)
+    if getattr(ctx, "vigia", None) is None:
+        return 0
+    try:
+        avisos = await asyncio.to_thread(ctx.vigia.revisar, None, forzar)
+    except Exception:  # noqa: BLE001 - no debe tirar el bot
+        log.exception("Error en la revisión del vigía")
+        return 0
+    chat_id: int = context.application.bot_data["chat_id"]
+    for aviso in avisos:
+        for parte in partir_mensaje(aviso.texto):
+            await _enviar(context, chat_id, parte)
+    if avisos:
+        await asyncio.to_thread(ctx.vigia.marcar, avisos)
+    return len(avisos)
+
+
+async def tarea_vigia(context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Tarea periódica: avisos de movimientos fuertes y noticias importantes durante la rueda."""
+    await _vigilar(context)
+
+
+async def cmd_vigia(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """/vigia: revisa ahora si hay algo que merezca tu atención (aunque el mercado esté cerrado)."""
+    await _responder(update, "Mirando movimientos y noticias de tu cartera...")
+    enviados = await _vigilar(context, forzar=True)
+    if not enviados:
+        await _responder(update, "Nada nuevo que merezca tu atención por ahora (o ya te lo avisé antes).")
+
+
 async def tarea_resultados(context: ContextTypes.DEFAULT_TYPE) -> None:
     """Tarea periódica: avisos de próximas presentaciones y análisis de las recién publicadas."""
     ctx = _ctx(context)
@@ -863,6 +896,7 @@ def construir_bot(ctx: Contexto) -> Application:
         (["dividendos"], cmd_dividendos),
         (["estres"], cmd_estres),
         (["exportar"], cmd_exportar),
+        (["vigia"], cmd_vigia),
     ]:
         app.add_handler(CommandHandler(nombres, funcion, filters=duenio))
     app.add_handler(MessageHandler(~duenio, ignorar_desconocido))
@@ -886,5 +920,9 @@ def construir_bot(ctx: Contexto) -> Application:
         app.job_queue.run_daily(tarea_resumen_dia, time=hora(h, m, tzinfo=ZoneInfo("America/New_York")),
                                 name="resumen_cartera")
         log.info("Resumen de cartera programado a las %s (hora de Nueva York).", cfg.cartera.hora_resumen)
+    if ctx.vigia is not None and cfg.vigia.habilitado:
+        app.job_queue.run_repeating(tarea_vigia, interval=cfg.vigia.intervalo_minutos * 60, first=90,
+                                    name="vigia")
+        log.info("Vigía de la cartera cada %d minutos.", cfg.vigia.intervalo_minutos)
     log.info("Revisión de alertas programada cada %d minutos.", cfg.alertas.intervalo_minutos)
     return app

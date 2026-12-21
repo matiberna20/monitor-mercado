@@ -151,6 +151,18 @@ class ConfigAsistente(BaseModel):
     consultas_por_dia: int = Field(30, ge=1, le=1000)
 
 
+class ConfigVigia(BaseModel):
+    """Avisos durante la rueda cuando algo de tu cartera merece tu atención."""
+
+    habilitado: bool = True
+    intervalo_minutos: int = Field(15, ge=5, le=240)
+    umbral_movimiento: float = Field(0.04, gt=0, lt=1)  # 0.04 = avisa si una posición se mueve 4% en el día
+    noticias: bool = True  # avisar también noticias importantes de tus empresas
+    puntaje_minimo_noticia: float = Field(5.0, ge=0)  # cuánto tiene que "pesar" una noticia para avisar
+    horas_noticia: float = Field(6, gt=0)  # solo noticias de las últimas N horas
+    max_avisos_dia: int = Field(12, ge=1, le=100)
+
+
 class ConfigAvisos(BaseModel):
     """Canal de salida de los avisos."""
 
@@ -218,6 +230,7 @@ class Configuracion(BaseModel):
     rebalanceo: ConfigRebalanceo = Field(default_factory=ConfigRebalanceo)
     estres: ConfigEstres = Field(default_factory=ConfigEstres)
     asistente: ConfigAsistente = Field(default_factory=ConfigAsistente)
+    vigia: ConfigVigia = Field(default_factory=ConfigVigia)
     avisos: ConfigAvisos = Field(default_factory=ConfigAvisos)
     rutas: ConfigRutas = Field(default_factory=ConfigRutas)
 
